@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>음악 키링 이미지 만들기</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      color: #222;
+      background: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, Arial, "Malgun Gothic", sans-serif;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) minmax(320px, 1fr);
+      gap: 24px;
+      max-width: 1100px;
+      margin: 0 auto;
+      align-items: start;
+    }
+    .panel,
+    .preview-panel {
+      padding: 22px;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 22px;
+    }
+    .help {
+      margin: 0 0 20px;
+      color: #555;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    label {
+      display: block;
+      margin: 16px 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    input[type="text"],
+    input[type="file"] {
+      display: block;
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 10px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      background: #fff;
+      font: inherit;
+      font-size: 16px; /* 아이폰 자동 줌 방지 */
+    }
+    input[type="file"] {
+      padding: 8px;
+      font-size: 13px;
+    }
+    input[aria-invalid="true"] {
+      border-color: #c00;
+      outline-color: #c00;
+    }
+    .error {
+      min-height: 18px;
+      margin: 6px 0 0;
+      color: #b00000;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .field-note {
+      margin: 6px 0 0;
+      color: #555;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+    button {
+      flex: 1 1 120px;
+      min-height: 44px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 8px;
+      color: #fff;
+      background: #222;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.secondary {
+      color: #222;
+      background: #e8e8e8;
+    }
+    button:active {
+      opacity: 0.7;
+    }
+    .preview-panel {
+      text-align: center;
+    }
+    .preview-title {
+      margin: 0 0 14px;
+      font-size: 16px;
+    }
+    canvas {
+      display: block;
+      width: min(100%, 440px);
+      height: auto;
+      margin: 0 auto;
+      border: 1px solid #ddd;
+      background: #fff;
+    }
+    .preview-note {
+      margin: 12px 0 0;
+      color: #555;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (max-width: 760px) {
+      body {
+        padding: 14px;
+      }
+      .app {
+        grid-template-columns: 1fr;
+      }
+    }
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    @media print {
+      html,
+      body {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+      }
+      .panel,
+      .preview-title,
+      .preview-note {
+        display: none !important;
+      }
+      .app {
+        display: block;
+        width: auto;
+        max-width: none;
+        margin: 0;
+      }
+      .preview-panel {
+        display: block;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        text-align: left;
+      }
+      canvas {
+        display: block;
+        width: 60mm !important;
+        height: 90mm !important;
+        margin: 0;
+        border: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel">
+      <h1>음악 키링 이미지 만들기</h1>
+      <p class="help">
+        키링 전체 인쇄 크기는 60 × 90mm이며, 원형 커버는 지름 40mm입니다.
+      </p>
+      <label for="titleInput">노래 제목</label>
+      <input
+        id="titleInput"
+        type="text"
+        value="노래 제목을 입력하세요"
+        maxlength="40"
+      >
+      <label for="artistInput">가수 이름</label>
+      <input
+        id="artistInput"
+        type="text"
+        value="가수 이름"
+        maxlength="40"
+      >
+      <label for="durationInput">노래 전체 재생 시간</label>
+      <input
+        id="durationInput"
+        type="text"
+        value="03:45"
+        maxlength="5"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="예: 0345"
+        aria-describedby="durationNote durationError"
+      >
+      <p id="durationNote" class="field-note">
+        숫자 4자리를 입력하면 자동으로 분:초 형식이 됩니다. 예: 0345 → 03:45
+      </p>
+      <p id="durationError" class="error" role="alert"></p>
+      <label for="coverInput">원형 커버 이미지</label>
+      <input id="coverInput" type="file" accept="image/*">
+      <label for="waveInput">파형 이미지 (선택 사항)</label>
+      <input id="waveInput" type="file" accept="image/*">
+      <div class="button-row">
+        <button id="downloadBtn" type="button">이미지 저장</button>
+        <button id="printBtn" class="secondary" type="button">인쇄</button>
+      </div>
+    </section>
+    <section class="preview-panel">
+      <h2 class="preview-title">미리보기</h2>
+      <canvas id="canvas" width="1200" height="1800">
+        미리보기를 표시할 수 없는 브라우저입니다.
+      </canvas>
+      <p class="preview-note">
+        인쇄 창에서 A4 용지, 배율 100% 또는 실제 크기를 선택하고
+        ‘페이지에 맞춤’은 해제해 주세요.
+      </p>
+    </section>
+  </main>
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const titleInput = document.getElementById("titleInput");
+    const artistInput = document.getElementById("artistInput");
+    const durationInput = document.getElementById("durationInput");
+    const durationError = document.getElementById("durationError");
+    const coverInput = document.getElementById("coverInput");
+    const waveInput = document.getElementById("waveInput");
+    let coverImage = null;
+    let waveImage = null;
+
+    // 구형 iOS 사파리 호환성을 위한 둥근 사각형 그리기 경로 함수
+    function createRoundRectPath(x, y, w, h, r) {
+      if (w < 2 * r) r = w / 2;
+      if (h < 2 * r) r = h / 2;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function roundedRect(x, y, width, height, radius, fill, stroke) {
+      createRoundRectPath(x, y, width, height, radius);
+      if (fill) {
+        ctx.fillStyle = fill;
+        ctx.fill();
+      }
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+    }
+
+    function drawImageCover(image, x, y, width, height) {
+      const scale = Math.max(
+        width / image.width,
+        height / image.height
+      );
+      const drawWidth = image.width * scale;
+      const drawHeight = image.height * scale;
+      const drawX = x + (width - drawWidth) / 2;
+      const drawY = y + (height - drawHeight) / 2;
+      ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
+    }
+
+    function drawCircularCover() {
+      const centerX = 600;
+      const centerY = 500;
+      const radius = 400;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.clip();
+      if (coverImage) {
+        const diameter = radius * 2;
+        const scale = Math.max(
+          diameter / coverImage.width,
+          diameter / coverImage.height
+        );
+        const drawWidth = coverImage.width * scale;
+        const drawHeight = coverImage.height * scale;
+        ctx.drawImage(
+          coverImage,
+          centerX - drawWidth / 2,
+          centerY - drawHeight / 2,
+          drawWidth,
+          drawHeight
+        );
+      } else {
+        ctx.fillStyle = "#eee3e8";
+        ctx.fillRect(
+          centerX - radius,
+          centerY - radius,
+          radius * 2,
+          radius * 2
+        );
+        ctx.fillStyle = "#333";
+        ctx.textAlign = "center";
+        ctx.font = '38px -apple-system, Arial, "Malgun Gothic", sans-serif';
+        ctx.fillText("커버 이미지를", centerX, centerY - 14);
+        ctx.fillText("선택하세요", centerX, centerY + 38);
+      }
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = "#333";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+    }
+
+    function drawWaveform(x, y, width, height) {
+      roundedRect(x, y, width, height, 14, "#fff", "#555");
+      if (waveImage) {
+        const inset = 10;
+        ctx.save();
+        createRoundRectPath(
+          x + inset,
+          y + inset,
+          width - inset * 2,
+          height - inset * 2,
+          8
+        );
+        ctx.clip();
+        drawImageCover(
+          waveImage,
+          x + inset,
+          y + inset,
+          width - inset * 2,
+          height - inset * 2
+        );
+        ctx.restore();
+      } else {
+        const centerY = y + height / 2;
+        const amplitude = height * 0.34;
+        ctx.beginPath();
+        for (let i = 0; i <= 240; i++) {
+          const progress = i / 240;
+          const px = x + 20 + progress * (width - 40);
+          // 오류 수정됨: 언더바(_)를 곱셈(*) 기호로 변경
+          const envelope = 0.25 + 0.75 * Math.abs(Math.sin(progress * Math.PI));
+          const wave = Math.sin(progress * Math.PI * 24);
+          const py = centerY + wave * amplitude * envelope;
+          if (i === 0) {
+            ctx.moveTo(px, py);
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+        ctx.strokeStyle = "#111";
+        ctx.lineWidth = 7;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+    }
+
+    function draw() {
+      const width = canvas.width;
+      const height = canvas.height;
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, width, height);
+      
+      roundedRect(24, 24, width - 48, height - 48, 40, "#fff", "#222");
+      drawCircularCover();
+      
+      ctx.fillStyle = "#111";
+      ctx.textAlign = "left";
+      ctx.font = 'bold 72px -apple-system, Arial, "Malgun Gothic", sans-serif';
+      ctx.fillText(titleInput.value || "노래 제목", 120, 1015, 960);
+      
+      ctx.fillStyle = "#222";
+      ctx.font = '48px -apple-system, Arial, "Malgun Gothic", sans-serif';
+      ctx.fillText(artistInput.value || "가수 이름", 120, 1095, 960);
+      
+      const barStartX = 125;
+      const barEndX = 1075;
+      const barY = 1175;
+      const progress = 0.12;
+      const progressX = barStartX + (barEndX - barStartX) * progress;
+      ctx.lineCap = "round";
+      
+      ctx.beginPath();
+      ctx.moveTo(barStartX, barY);
+      ctx.lineTo(barEndX, barY);
+      ctx.strokeStyle = "#888";
+      ctx.lineWidth = 18;
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.moveTo(barStartX, barY);
+      ctx.lineTo(progressX, barY);
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 18;
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.arc(progressX, barY, 17, 0, Math.PI * 2);
+      ctx.fillStyle = "#111";
+      ctx.fill();
+      
+      const duration = durationInput.value.trim();
+      const durationIsValid = /^\d{2}:[0-5]\d$/.test(duration);
+      ctx.fillStyle = "#222";
+      ctx.font = 'bold 38px -apple-system, Arial, "Malgun Gothic", sans-serif';
+      ctx.textAlign = "left";
+      ctx.fillText("00:00", 120, 1245);
+      ctx.textAlign = "right";
+      ctx.fillText(durationIsValid ? duration : "--:--", 1080, 1245);
+      
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.moveTo(365, 1325);
+      ctx.lineTo(365, 1395);
+      ctx.lineTo(305, 1360);
+      ctx.closePath();
+      ctx.fill();
+      
+      ctx.beginPath();
+      ctx.arc(600, 1360, 55, 0, Math.PI * 2);
+      ctx.fill();
+      
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(581, 1333, 14, 54);
+      ctx.fillRect(605, 1333, 14, 54);
+      
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.moveTo(835, 1325);
+      ctx.lineTo(835, 1395);
+      ctx.lineTo(895, 1360);
+      ctx.closePath();
+      ctx.fill();
+      
+      drawWaveform(100, 1430, 1000, 260);
+      
+      ctx.fillStyle = "#444";
+      ctx.textAlign = "center";
+      ctx.font = 'bold 24px -apple-system, Arial, "Malgun Gothic", sans-serif';
+      ctx.fillText("MUSIC PLAYER", width / 2, 1735);
+    }
+
+    function formatDurationInput() {
+      const digits = durationInput.value.replace(/\D/g, "").slice(0, 4);
+      durationInput.value = digits.length > 2
+        ? digits.slice(0, 2) + ":" + digits.slice(2)
+        : digits;
+      durationInput.setCustomValidity("");
+      durationInput.removeAttribute("aria-invalid");
+      durationError.textContent = "";
+      draw();
+    }
+
+    function validateDuration() {
+      const value = durationInput.value.trim();
+      const valid = /^\d{2}:[0-5]\d$/.test(value);
+      durationInput.setCustomValidity(
+        valid ? "" : "재생 시간을 03:45처럼 분:초 형식으로 입력해 주세요."
+      );
+      durationInput.setAttribute("aria-invalid", String(!valid));
+      durationError.textContent = valid
+        ? ""
+        : "숫자 4자리를 입력해 주세요. 예: 0345 → 03:45 (초는 00~59)";
+      return valid;
+    }
+
+    function loadImageFromInput(input, callback) {
+      const file = input.files && input.files[0];
+      if (!file) {
+        callback(null);
+        draw();
+        return;
+      }
+      const image = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      image.onload = () => {
+        callback(image);
+        URL.revokeObjectURL(objectUrl);
+        draw();
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        alert("이미지를 불러오지 못했습니다. 다른 이미지 파일을 선택해 주세요.");
+      };
+      image.src = objectUrl;
+    }
+
+    titleInput.addEventListener("input", draw);
+    artistInput.addEventListener("input", draw);
+    durationInput.addEventListener("input", formatDurationInput);
+    durationInput.addEventListener("blur", validateDuration);
+    coverInput.addEventListener("change", () => {
+      loadImageFromInput(coverInput, image => { coverImage = image; });
+    });
+    waveInput.addEventListener("change", () => {
+      loadImageFromInput(waveInput, image => { waveImage = image; });
+    });
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      if (!validateDuration()) {
+        durationInput.focus();
+        return;
+      }
+      draw();
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          alert("이미지를 생성하지 못했습니다.");
+          return;
+        }
+        const file = new File([blob], "music-keyring.png", { type: "image/png" });
+        
+        // 아이폰(모바일)에서 사진첩에 바로 저장할 수 있도록 공유 시트 호출
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: "음악 키링 이미지"
+            });
+            return;
+          } catch (err) {
+            if (err.name === "AbortError") return; // 사용자가 취소한 경우
+          }
+        }
+        
+        // PC 등 일반 다운로드
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "music-keyring.png";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, "image/png");
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => {
+      if (!validateDuration()) {
+        durationInput.focus();
+        return;
+      }
+      draw();
+      window.print();
+    });
+
+    draw();
+  </script>
+</body>
+</html>
