@@ -125,6 +125,53 @@
       font-size: 13px;
       line-height: 1.5;
     }
+
+    /* 카카오톡 & 아이폰 저장용 팝업 모달 스타일 */
+    #resultModal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 9999;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    #resultModal p {
+      color: #fff;
+      font-size: 17px;
+      font-weight: bold;
+      margin: 0 0 15px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    #resultImage {
+      max-width: 85%;
+      max-height: 65%;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      background: #fff;
+    }
+    .modal-btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .btn-close {
+      padding: 12px 32px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #fff;
+      color: #222;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+    }
+
     @media (max-width: 760px) {
       body {
         padding: 14px;
@@ -148,7 +195,8 @@
       }
       .panel,
       .preview-title,
-      .preview-note {
+      .preview-note,
+      #resultModal {
         display: none !important;
       }
       .app {
@@ -232,6 +280,21 @@
       </p>
     </section>
   </main>
+
+  <!-- 카카오톡 꾹 눌러서 저장하기 팝업창 -->
+  <div id="resultModal">
+    <p>
+      👇 아래 완성된 이미지를 <span style="color:#FEE500; text-decoration:underline;">꾹~ 눌러서</span><br>
+      [사진 저장]을 선택하세요!
+    </p>
+    <img id="resultImage" src="" alt="완성된 음악 키링 이미지" />
+    <div class="modal-btn-row">
+      <button type="button" class="btn-close" onclick="document.getElementById('resultModal').style.display='none'">
+        닫기
+      </button>
+    </div>
+  </div>
+
   <script>
     const canvas = document.getElementById("canvas");
     const ctx = canvas.getContext("2d");
@@ -355,7 +418,7 @@
         for (let i = 0; i <= 240; i++) {
           const progress = i / 240;
           const px = x + 20 + progress * (width - 40);
-          // 오류 수정됨: 언더바(_)를 곱셈(*) 기호로 변경
+          // 오타 수정 완료: 언더바(_)를 곱셈(*) 기호로 정상 복구
           const envelope = 0.25 + 0.75 * Math.abs(Math.sin(progress * Math.PI));
           const wave = Math.sin(progress * Math.PI * 24);
           const py = centerY + wave * amplitude * envelope;
@@ -378,45 +441,37 @@
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, width, height);
-      
       roundedRect(24, 24, width - 48, height - 48, 40, "#fff", "#222");
       drawCircularCover();
-      
       ctx.fillStyle = "#111";
       ctx.textAlign = "left";
       ctx.font = 'bold 72px -apple-system, Arial, "Malgun Gothic", sans-serif';
       ctx.fillText(titleInput.value || "노래 제목", 120, 1015, 960);
-      
       ctx.fillStyle = "#222";
       ctx.font = '48px -apple-system, Arial, "Malgun Gothic", sans-serif';
       ctx.fillText(artistInput.value || "가수 이름", 120, 1095, 960);
-      
       const barStartX = 125;
       const barEndX = 1075;
       const barY = 1175;
       const progress = 0.12;
       const progressX = barStartX + (barEndX - barStartX) * progress;
       ctx.lineCap = "round";
-      
       ctx.beginPath();
       ctx.moveTo(barStartX, barY);
       ctx.lineTo(barEndX, barY);
       ctx.strokeStyle = "#888";
       ctx.lineWidth = 18;
       ctx.stroke();
-      
       ctx.beginPath();
       ctx.moveTo(barStartX, barY);
       ctx.lineTo(progressX, barY);
       ctx.strokeStyle = "#111";
       ctx.lineWidth = 18;
       ctx.stroke();
-      
       ctx.beginPath();
       ctx.arc(progressX, barY, 17, 0, Math.PI * 2);
       ctx.fillStyle = "#111";
       ctx.fill();
-      
       const duration = durationInput.value.trim();
       const durationIsValid = /^\d{2}:[0-5]\d$/.test(duration);
       ctx.fillStyle = "#222";
@@ -425,7 +480,6 @@
       ctx.fillText("00:00", 120, 1245);
       ctx.textAlign = "right";
       ctx.fillText(durationIsValid ? duration : "--:--", 1080, 1245);
-      
       ctx.fillStyle = "#111";
       ctx.beginPath();
       ctx.moveTo(365, 1325);
@@ -433,15 +487,12 @@
       ctx.lineTo(305, 1360);
       ctx.closePath();
       ctx.fill();
-      
       ctx.beginPath();
       ctx.arc(600, 1360, 55, 0, Math.PI * 2);
       ctx.fill();
-      
       ctx.fillStyle = "#fff";
       ctx.fillRect(581, 1333, 14, 54);
       ctx.fillRect(605, 1333, 14, 54);
-      
       ctx.fillStyle = "#111";
       ctx.beginPath();
       ctx.moveTo(835, 1325);
@@ -449,9 +500,7 @@
       ctx.lineTo(895, 1360);
       ctx.closePath();
       ctx.fill();
-      
       drawWaveform(100, 1430, 1000, 260);
-      
       ctx.fillStyle = "#444";
       ctx.textAlign = "center";
       ctx.font = 'bold 24px -apple-system, Arial, "Malgun Gothic", sans-serif';
@@ -514,40 +563,18 @@
       loadImageFromInput(waveInput, image => { waveImage = image; });
     });
 
+    // 카카오톡 및 모바일 호환: 꾹 눌러서 저장하는 이미지 팝업 띄우기
     document.getElementById("downloadBtn").addEventListener("click", () => {
       if (!validateDuration()) {
         durationInput.focus();
         return;
       }
       draw();
-      canvas.toBlob(async (blob) => {
-        if (!blob) {
-          alert("이미지를 생성하지 못했습니다.");
-          return;
-        }
-        const file = new File([blob], "music-keyring.png", { type: "image/png" });
-        
-        // 아이폰(모바일)에서 사진첩에 바로 저장할 수 있도록 공유 시트 호출
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: "음악 키링 이미지"
-            });
-            return;
-          } catch (err) {
-            if (err.name === "AbortError") return; // 사용자가 취소한 경우
-          }
-        }
-        
-        // PC 등 일반 다운로드
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = "music-keyring.png";
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }, "image/png");
+      
+      // 캔버스를 이미지 데이터로 변환하여 팝업창에 표시
+      const dataUrl = canvas.toDataURL("image/png");
+      document.getElementById("resultImage").src = dataUrl;
+      document.getElementById("resultModal").style.display = "flex";
     });
 
     document.getElementById("printBtn").addEventListener("click", () => {
